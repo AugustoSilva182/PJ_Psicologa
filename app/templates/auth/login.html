@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-card card">
+    <div class="auth-header">
+      <span class="eyebrow">Acesso do paciente e da profissional</span>
+      <h1 class="page-title">Entrar na agenda</h1>
+      <p class="page-subtitle">Consulte horários disponíveis, gerencie suas sessões e receba confirmações automáticas.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.login_post') }}" class="form-stack" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label for="email" class="form-label">E-mail</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          class="form-input"
+          value="{{ email | default('') }}"
+          placeholder="voce@exemplo.com"
+          autocomplete="email"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="senha" class="form-label">Senha</label>
+        <input
+          id="senha"
+          name="senha"
+          type="password"
+          class="form-input"
+          placeholder="Digite sua senha"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+    </form>
+
+    <div class="auth-footer">
+      <p>Ainda não tem cadastro? <a class="text-link" href="{{ url_for('auth.cadastro') }}">Crie sua conta gratuitamente</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

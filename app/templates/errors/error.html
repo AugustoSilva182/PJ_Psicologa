@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Erro {{ codigo }}{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+  <div class="card error-card">
+    <p class="error-code">{{ codigo }}</p>
+    <h1 class="page-title">{{ titulo }}</h1>
+    <p class="page-subtitle">{{ mensagem }}</p>
+    <div class="form-actions form-actions-center">
+      <a class="btn btn-primary" href="{{ url_for('agenda.index') if current_user else url_for('auth.login') }}">Voltar ao início</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

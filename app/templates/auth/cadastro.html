@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Criar Conta{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-card auth-card-wide card">
+    <div class="auth-header">
+      <span class="eyebrow">Novo paciente</span>
+      <h1 class="page-title">Criar sua conta</h1>
+      <p class="page-subtitle">Seus dados são protegidos com criptografia e utilizados apenas para confirmação das suas sessões.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.cadastro_post') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="nome" class="form-label">Nome completo</label>
+        <input
+          id="nome"
+          name="nome"
+          type="text"
+          class="form-input"
+          value="{{ form.nome if form else '' }}"
+          placeholder="Ex.: Maria Clara Oliveira"
+          minlength="3"
+          maxlength="120"
+          autocomplete="name"
+          required
+        >
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="email" class="form-label">E-mail</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            class="form-input"
+            value="{{ form.email if form else '' }}"
+            placeholder="voce@exemplo.com"
+            maxlength="180"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="telefone" class="form-label">Telefone / WhatsApp</label>
+          <input
+            id="telefone"
+            name="telefone"
+            type="tel"
+            class="form-input"
+            value="{{ form.telefone if form else '' }}"
+            data-mask="whatsapp"
+            placeholder="(11) 98765-4321"
+            inputmode="numeric"
+            maxlength="15"
+            autocomplete="tel"
+            required
+          >
+          <small class="form-hint">Formato obrigatório: (XX) 9XXXX-XXXX</small>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="senha" class="form-label">Senha</label>
+          <input
+            id="senha"
+            name="senha"
+            type="password"
+            class="form-input"
+            placeholder="Crie uma senha forte"
+            minlength="8"
+            maxlength="72"
+            autocomplete="new-password"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="confirmar_senha" class="form-label">Confirmar senha</label>
+          <input
+            id="confirmar_senha"
+            name="confirmar_senha"
+            type="password"
+            class="form-input"
+            placeholder="Repita a senha"
+            minlength="8"
+            maxlength="72"
+            autocomplete="new-password"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="password-tips" aria-label="Requisitos de senha">
+        <p class="tips-title">A senha deve conter:</p>
+        <ul class="tips-list">
+          <li>Mínimo de 8 caracteres</li>
+          <li>Pelo menos uma letra maiúscula e uma minúscula</li>
+          <li>Pelo menos um número</li>
+          <li>Pelo menos um caractere especial (ex.: @, #, !, $)</li>
+        </ul>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Criar conta e acessar agenda</button>
+    </form>
+
+    <div class="auth-footer">
+      <p>Já possui cadastro? <a class="text-link" href="{{ url_for('auth.login') }}">Entrar agora</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

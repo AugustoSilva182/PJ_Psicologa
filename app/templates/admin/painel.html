@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Painel da Profissional{% endblock %}
+
+{% block content %}
+<section class="page-header-row">
+  <div>
+    <span class="eyebrow">Área administrativa</span>
+    <h1 class="page-title">Painel da profissional</h1>
+    <p class="page-subtitle">Acompanhe consultas confirmadas, contato WhatsApp dos pacientes, folgas e trilha de auditoria.</p>
+  </div>
+  <a href="{{ url_for('agenda.index') }}" class="btn btn-outline btn-sm">Ver agenda pública</a>
+</section>
+
+<section class="kpi-grid" aria-label="Resumo operacional">
+  <article class="card kpi-card">
+    <p class="kpi-label">Próximas consultas</p>
+    <p class="kpi-value">{{ metricas.proximos_confirmados }}</p>
+  </article>
+  <article class="card kpi-card">
+    <p class="kpi-label">Consultas hoje</p>
+    <p class="kpi-value">{{ metricas.hoje }}</p>
+  </article>
+  <article class="card kpi-card">
+    <p class="kpi-label">Bloqueios ativos</p>
+    <p class="kpi-value">{{ metricas.bloqueios_ativos }}</p>
+  </article>
+  <article class="card kpi-card">
+    <p class="kpi-label">Pacientes cadastrados</p>
+    <p class="kpi-value">{{ metricas.total_pacientes }}</p>
+  </article>
+</section>
+
+<section class="card section-card">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Próximos agendamentos confirmados</h2>
+      <p class="section-subtitle">Consulte nome completo, data, horário e número de WhatsApp para contato direto.</p>
+    </div>
+  </div>
+
+  {% if agendamentos_futuros %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data / Horário</th>
+            <th>Paciente</th>
+            <th>WhatsApp</th>
+            <th>E-mail</th>
+            <th>Status</th>
+            <th class="col-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ag in agendamentos_futuros %}
+            <tr>
+              <td>
+                <strong>{{ ag.data_hora.strftime('%d/%m/%Y') }}</strong>
+                <span class="cell-sub">{{ ag.data_hora.strftime('%H:%M') }}</span>
+              </td>
+              <td>
+                <strong>{{ ag.paciente.nome }}</strong>
+                {% if ag.observacoes %}
+                  <span class="cell-sub">{{ ag.observacoes }}</span>
+                {% endif %}
+              </td>
+              <td><span class="phone-pill">{{ ag.paciente.telefone }}</span></td>
+              <td class="cell-muted">{{ ag.paciente.email }}</td>
+              <td><span class="badge badge-success">Confirmado</span></td>
+              <td class="col-actions">
+                <form
+                  method="post"
+                  action="{{ url_for('agenda.cancelar', agendamento_id=ag.id) }}"
+                  data-confirm="Deseja cancelar a consulta de {{ ag.paciente.nome }} em {{ ag.data_hora.strftime('%d/%m/%Y às %H:%M') }}?"
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="origem" value="painel">
+                  <button type="submit" class="btn btn-danger-outline btn-sm">Cancelar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>Nenhum agendamento futuro confirmado no momento.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="admin-split-grid">
+  <article class="card section-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Gerenciar bloqueios e folgas</h2>
+        <p class="section-subtitle">Datas bloqueadas aparecem como 100% ocupadas para impedir novas reservas.</p>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('admin.adicionar_bloqueio') }}" class="form-stack block-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="bloqueio-data" class="form-label">Data</label>
+          <input id="bloqueio-data" name="data" type="date" class="form-input" min="{{ data_hoje }}" required>
+        </div>
+        <div class="form-group">
+          <label for="bloqueio-motivo" class="form-label">Motivo</label>
+          <input id="bloqueio-motivo" name="motivo" type="text" class="form-input" placeholder="Ex.: Folga, Recesso, Congresso" maxlength="150" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Adicionar bloqueio</button>
+    </form>
+
+    {% if bloqueios %}
+      <div class="table-wrap table-spaced">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Motivo</th>
+              <th class="col-actions">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bl in bloqueios %}
+              <tr>
+                <td><strong>{{ bl.data.strftime('%d/%m/%Y') }}</strong></td>
+                <td>{{ bl.motivo }}</td>
+                <td class="col-actions">
+                  <form
+                    method="post"
+                    action="{{ url_for('admin.remover_bloqueio', bloqueio_id=bl.id) }}"
+                    data-confirm="Remover o bloqueio do dia {{ bl.data.strftime('%d/%m/%Y') }}?"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Remover</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="cell-muted empty-inline">Nenhum bloqueio manual ativo cadastrado.</p>
+    {% endif %}
+  </article>
+
+  <article class="card section-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Próximos feriados nacionais</h2>
+        <p class="section-subtitle">Bloqueados automaticamente pelo sistema (100% ocupados).</p>
+      </div>
+    </div>
+
+    <ul class="holiday-list">
+      {% for data_f, nome_f in proximos_feriados %}
+        <li class="holiday-item">
+          <span class="holiday-date">{{ data_f.strftime('%d/%m/%Y') }}</span>
+          <span class="holiday-name">{{ nome_f }}</span>
+          <span class="badge badge-blocked">Bloqueado</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+
+<section class="card section-card">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Últimos registros de auditoria</h2>
+      <p class="section-subtitle">Últimos 30 eventos de segurança e operação (sem exibição de credenciais).</p>
+    </div>
+  </div>
+
+  {% if logs_auditoria %}
+    <div class="table-wrap">
+      <table class="data-table table-compact">
+        <thead>
+          <tr>
+            <th>Data/Hora (UTC)</th>
+            <th>Evento</th>
+            <th>Usuário ID</th>
+            <th>IP</th>
+            <th>Detalhes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs_auditoria %}
+            <tr>
+              <td class="cell-mono">{{ log.criado_em.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+              <td><span class="badge badge-neutral">{{ log.evento }}</span></td>
+              <td class="cell-muted">{{ log.usuario_id if log.usuario_id is not none else "—" }}</td>
+              <td class="cell-mono">{{ log.ip_origem }}</td>
+              <td class="cell-muted">{{ log.detalhes or "—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="cell-muted">Sem eventos registrados até o momento.</p>
+  {% endif %}
+</section>
+{% endblock %}

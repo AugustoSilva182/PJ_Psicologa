@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Meu Perfil{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-card card">
+    <div class="auth-header">
+      <span class="eyebrow">Dados cadastrais</span>
+      <h1 class="page-title">Meu perfil</h1>
+      <p class="page-subtitle">Mantenha seu WhatsApp atualizado para receber confirmações de consulta sem atrasos.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.perfil_post') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="nome" class="form-label">Nome completo</label>
+        <input
+          id="nome"
+          name="nome"
+          type="text"
+          class="form-input"
+          value="{{ usuario.nome }}"
+          minlength="3"
+          maxlength="120"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="email" class="form-label">E-mail de acesso</label>
+        <input
+          id="email"
+          type="email"
+          class="form-input form-input-readonly"
+          value="{{ usuario.email }}"
+          readonly
+          disabled
+        >
+        <small class="form-hint">Para alterar seu e-mail, entre em contato com o consultório.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="telefone" class="form-label">Telefone / WhatsApp</label>
+        <input
+          id="telefone"
+          name="telefone"
+          type="tel"
+          class="form-input"
+          value="{{ usuario.telefone }}"
+          data-mask="whatsapp"
+          placeholder="(11) 98765-4321"
+          inputmode="numeric"
+          maxlength="15"
+          required
+        >
+      </div>
+
+      <div class="profile-meta">
+        <span class="badge {% if usuario.is_profissional %}badge-accent{% else %}badge-neutral{% endif %}">
+          Perfil: {{ "Profissional" if usuario.is_profissional else "Paciente" }}
+        </span>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar alterações</button>
+        <a href="{{ url_for('agenda.index') }}" class="btn btn-outline">Voltar à agenda</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

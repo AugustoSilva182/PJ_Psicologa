@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Agenda{% endblock %}
+
+{% block content %}
+<section class="page-header-row">
+  <div>
+    <span class="eyebrow">Consultório online</span>
+    <h1 class="page-title">Agenda de consultas</h1>
+    <p class="page-subtitle">Selecione um horário disponível abaixo. Feriados nacionais e datas bloqueadas ficam marcados como 100% ocupados.</p>
+  </div>
+
+  <div class="view-switcher" role="group" aria-label="Alternar visualização">
+    <a
+      class="btn btn-sm {% if visao == 'semana' %}btn-primary{% else %}btn-outline{% endif %}"
+      href="{{ url_for('agenda.index', data=data_ref, visao='semana') }}"
+    >Semana</a>
+    <a
+      class="btn btn-sm {% if visao == 'dia' %}btn-primary{% else %}btn-outline{% endif %}"
+      href="{{ url_for('agenda.index', data=data_ref, visao='dia') }}"
+    >Dia</a>
+  </div>
+</section>
+
+<section class="card toolbar-card">
+  <div class="toolbar-inner">
+    <div class="toolbar-nav">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('agenda.index', data=data_anterior, visao=visao) }}">&larr; Anterior</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('agenda.index', data=data_hoje, visao=visao) }}">Hoje</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('agenda.index', data=data_proxima, visao=visao) }}">Próximo &rarr;</a>
+    </div>
+
+    <p class="toolbar-period">{{ titulo_periodo }}</p>
+
+    <ul class="legend-list" aria-label="Legenda de horários">
+      <li class="legend-item"><span class="legend-swatch swatch-available"></span> Disponível</li>
+      <li class="legend-item"><span class="legend-swatch swatch-occupied"></span> Ocupado</li>
+      <li class="legend-item"><span class="legend-swatch swatch-blocked"></span> Feriado / Folga (100% ocupado)</li>
+    </ul>
+  </div>
+</section>
+
+<section class="agenda-grid {% if visao == 'dia' %}agenda-grid-day{% endif %}" aria-label="Horários da agenda">
+  {% for dia in dias %}
+    <article class="day-card card {% if dia.bloqueado %}day-card-blocked{% endif %} {% if dia.is_hoje %}day-card-today{% endif %}">
+      <header class="day-header">
+        <div class="day-title-row">
+          <div>
+            <p class="day-weekday">{{ dia.dia_semana_curto if visao == 'semana' else dia.dia_semana }}</p>
+            <h2 class="day-date">{{ dia.data_fmt if visao == 'semana' else dia.data_completa_fmt }}</h2>
+          </div>
+          {% if dia.is_hoje %}
+            <span class="badge badge-accent">Hoje</span>
+          {% endif %}
+        </div>
+
+        <div class="day-occupancy">
+          <div class="occupancy-meta">
+            <span>
+              {% if dia.bloqueado %}
+                100% ocupado
+              {% else %}
+                {{ dia.slots_disponiveis }} livre(s)
+              {% endif %}
+            </span>
+            <span>{{ dia.ocupacao_percentual }}%</span>
+          </div>
+          <progress class="occupancy-progress {% if dia.bloqueado %}occupancy-progress-blocked{% endif %}" value="{{ dia.ocupacao_percentual }}" max="100">
+            {{ dia.ocupacao_percentual }}%
+          </progress>
+        </div>
+
+        {% if dia.bloqueado %}
+          <p class="blocked-banner" role="status">
+            <strong>100% ocupado</strong> — {{ dia.motivo_bloqueio }}
+          </p>
+        {% endif %}
+      </header>
+
+      <div class="slots-list">
+        {% for slot in dia.slots %}
+          {% if slot.disponivel %}
+            <button
+              type="button"
+              class="slot-btn slot-available"
+              data-select-slot
+              data-datetime="{{ slot.data_hora_iso }}"
+              data-label="{{ dia.dia_semana }}, {{ slot.data_fmt }} às {{ slot.hora_str }}"
+            >
+              <span class="slot-time">{{ slot.hora_str }}</span>
+              <span class="slot-state">Disponível</span>
+            </button>
+          {% elif dia.bloqueado %}
+            <div class="slot-btn slot-blocked" aria-disabled="true" title="{{ slot.motivo }}">
+              <span class="slot-time">{{ slot.hora_str }}</span>
+              <span class="slot-state">Ocupado</span>
+            </div>
+          {% elif slot.status == 'encerrado' %}
+            <div class="slot-btn slot-past" aria-disabled="true">
+              <span class="slot-time">{{ slot.hora_str }}</span>
+              <span class="slot-state">Encerrado</span>
+            </div>
+          {% else %}
+            <div class="slot-btn slot-occupied" aria-disabled="true">
+              <span class="slot-time">{{ slot.hora_str }}</span>
+              <span class="slot-state">
+                {% if current_user and slot.agendamento_usuario_id == current_user.id %}
+                  Sua reserva
+                {% else %}
+                  Ocupado
+                {% endif %}
+              </span>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section id="confirmacao-modal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  <div class="modal-card card">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow">Confirmar reserva</span>
+        <h2 id="modal-titulo" class="modal-title">Agendar consulta</h2>
+      </div>
+      <button type="button" class="icon-close-btn" data-close-modal aria-label="Fechar janela">&times;</button>
+    </div>
+
+    <p class="modal-highlight">
+      Horário escolhido: <strong id="modal-slot-label">—</strong>
+    </p>
+    <p class="modal-note">
+      Após confirmar, enviaremos a confirmação por <strong>e-mail</strong> e <strong>WhatsApp</strong> para você ({{ current_user.telefone }}) e para {{ psicologa_nome }}.
+    </p>
+
+    <form method="post" action="{{ url_for('agenda.agendar') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="data_hora" id="modal-slot-input" value="">
+      <input type="hidden" name="visao" value="{{ visao }}">
+      <input type="hidden" name="data_retorno" value="{{ data_ref }}">
+
+      <div class="form-group">
+        <label for="observacoes" class="form-label">Observações opcionais (máx. 300 caracteres)</label>
+        <textarea
+          id="observacoes"
+          name="observacoes"
+          class="form-textarea"
+          rows="3"
+          maxlength="300"
+          placeholder="Ex.: Primeira consulta, preferência por atendimento online..."
+        ></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Confirmar agendamento</button>
+        <button type="button" class="btn btn-outline" data-close-modal>Cancelar</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card section-card">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Meus próximos agendamentos</h2>
+      <p class="section-subtitle">Acompanhe suas sessões futuras ou realize o cancelamento se necessário.</p>
+    </div>
+  </div>
+
+  {% if meus_agendamentos %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Horário</th>
+            <th>Status</th>
+            <th>Observações</th>
+            <th class="col-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ag in meus_agendamentos %}
+            <tr>
+              <td>{{ ag.data_hora.strftime('%d/%m/%Y') }}</td>
+              <td><strong>{{ ag.data_hora.strftime('%H:%M') }}</strong></td>
+              <td>
+                {% if ag.status == 'confirmado' %}
+                  <span class="badge badge-success">Confirmado</span>
+                {% else %}
+                  <span class="badge badge-neutral">Cancelado</span>
+                {% endif %}
+              </td>
+              <td class="cell-muted">{{ ag.observacoes or "—" }}</td>
+              <td class="col-actions">
+                {% if ag.status == 'confirmado' %}
+                  <form
+                    method="post"
+                    action="{{ url_for('agenda.cancelar', agendamento_id=ag.id) }}"
+                    data-confirm="Tem certeza que deseja cancelar o agendamento de {{ ag.data_hora.strftime('%d/%m/%Y às %H:%M') }}?"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="origem" value="agenda">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Cancelar</button>
+                  </form>
+                {% else %}
+                  <span class="cell-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>Você ainda não possui agendamentos futuros. Clique em qualquer horário <strong>disponível</strong> acima para reservar.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

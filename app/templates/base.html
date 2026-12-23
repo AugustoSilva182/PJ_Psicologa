@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Agendamento{% endblock %} · {{ psicologa_nome }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="page-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('agenda.index') if current_user else url_for('auth.login') }}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="icon-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>
+            <path d="m9 16 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>{{ psicologa_nome }}</strong>
+          <small>Psicologia Clínica · Agenda Online</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navegação principal">
+        {% if current_user %}
+          <a class="nav-link {% if request.endpoint == 'agenda.index' %}nav-link-active{% endif %}" href="{{ url_for('agenda.index') }}">Agenda</a>
+          {% if current_user.is_profissional %}
+            <a class="nav-link {% if request.endpoint == 'admin.painel' %}nav-link-active{% endif %}" href="{{ url_for('admin.painel') }}">Painel</a>
+          {% endif %}
+          <a class="nav-link {% if request.endpoint in ('auth.perfil', 'auth.perfil_post') %}nav-link-active{% endif %}" href="{{ url_for('auth.perfil') }}">Meu Perfil</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm">Sair</button>
+          </form>
+        {% else %}
+          <a class="nav-link {% if request.endpoint in ('auth.login', 'auth.login_post') %}nav-link-active{% endif %}" href="{{ url_for('auth.login') }}">Entrar</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.cadastro') }}">Criar Conta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-stack" aria-live="polite" aria-label="Mensagens do sistema">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}" data-flash-item>
+              <span class="flash-dot" aria-hidden="true"></span>
+              <span class="flash-text">{{ message }}</span>
+              <button type="button" class="flash-close" data-flash-close aria-label="Fechar aviso">&times;</button>
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; {{ ano_atual }} {{ psicologa_nome }}. Atendimento psicológico com sigilo e respeito à LGPD.</p>
+      <p class="footer-note">Sistema seguro de agendamento online</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

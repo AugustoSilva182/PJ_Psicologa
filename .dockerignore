@@ -1,0 +1,56 @@
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Banco de dados e dados clínicos sensíveis
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Controle de versão e CI
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Testes, documentação e scripts não necessários em runtime
+tests/
+docs/
+projeto_sistema_agendamento_psicologa.md
+SECURITY.md
+requirements-dev.txt
+scripts/generate_docs_pdf.py
+scripts/pre-commit-hook.sh
+scripts/security_check.py
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Caches e ambientes locais
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+logs/
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

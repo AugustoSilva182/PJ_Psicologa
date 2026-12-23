@@ -1,0 +1,64 @@
+# =============================================================================
+# PJ_Psicologa — Regras estritas de proteção (.gitignore)
+# =============================================================================
+
+# Variáveis de ambiente e segredos (permite apenas o modelo sem segredos)
+.env
+.env.*
+!.env.example
+
+# Chaves criptográficas, certificados e cofres locais
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Banco de dados local e dados clínicos sensíveis (LGPD)
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Logs e saídas operacionais
+*.log
+logs/
+
+# Python / ambientes virtuais / caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Empacotamento / build
+build/
+dist/
+*.egg-info/
+
+# Arquivos temporários, backups e sistema operacional
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs locais
+.vscode/
+.idea/

@@ -1,0 +1,44 @@
+# =============================================================================
+# PJ_Psicologa — Orquestração endurecida com Docker Compose
+# =============================================================================
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pj-psicologa:latest
+    container_name: pj-psicologa-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FLASK_ENV: production
+      FLASK_DEBUG: "false"
+      TMPDIR: /tmp
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - agendamento_data:/app/instance
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=64m
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  agendamento_data:
+    driver: local
